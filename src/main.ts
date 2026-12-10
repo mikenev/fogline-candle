@@ -9,66 +9,13 @@ import {
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from './constants';
+import { createFog, stepFog } from './fog';
 import { InputManager } from './input';
 import { createWick, stepWickPhysics, updatePlatforms } from './physics';
 import { renderM1Frame } from './renderer';
-import { Platform } from './types';
-
-function makeTestTower(): Platform[] {
-  const platforms: Platform[] = [
-    {
-      id: 0,
-      type: 'stone',
-      x: WORLD_WIDTH * 0.5,
-      y: 0,
-      prevX: WORLD_WIDTH * 0.5,
-      prevY: 0,
-      width: WORLD_WIDTH,
-      baseX: WORLD_WIDTH * 0.5,
-      moveDir: 1,
-      moveRange: 0,
-      moveSpeed: 0,
-      triggered: false,
-      timer: 0,
-      falling: false,
-      vy: 0,
-      gone: false,
-      bounceAnim: 0,
-      isGround: true,
-    },
-  ];
-  const layout = [
-    { x: 2.5, y: 1.4, w: 3.2 },
-    { x: 6.0, y: 2.8, w: 3.0 },
-    { x: 9.2, y: 4.2, w: 3.0 },
-    { x: 1.0, y: 5.6, w: 3.0 },
-    { x: 4.2, y: 7.0, w: 2.8 },
-    { x: 7.5, y: 8.5, w: 2.8 },
-    { x: 10.2, y: 10.0, w: 2.8 },
-  ];
-  layout.forEach((p, idx) => {
-    platforms.push({
-      id: idx + 1,
-      type: 'stone',
-      x: p.x,
-      y: p.y,
-      prevX: p.x,
-      prevY: p.y,
-      width: p.w,
-      baseX: p.x,
-      moveDir: 1,
-      moveRange: 0,
-      moveSpeed: 0,
-      triggered: false,
-      timer: 0,
-      falling: false,
-      vy: 0,
-      gone: false,
-      bounceAnim: 0,
-    });
-  });
-  return platforms;
-}
+import { generateRandomSeed } from './rng';
+import { TowerGenerator } from './tower';
+import { SceneType } from './types';
 
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
@@ -82,27 +29,48 @@ function setupCanvasDpr(): void {
 setupCanvasDpr();
 window.addEventListener('resize', setupCanvasDpr);
 
+const urlParams = new URLSearchParams(window.location.search);
+let currentSeed = urlParams.get('seed')?.trim() || generateRandomSeed();
+let scene: SceneType = 'playing';
+
+let tower = new TowerGenerator(currentSeed, 'endless');
 let wick = createWick(WORLD_WIDTH * 0.5, 0);
-let platforms = makeTestTower();
+let fog = createFog();
 let cameraY = INITIAL_CAMERA_Y;
 let prevCameraY = INITIAL_CAMERA_Y;
 let heightM = 0;
 let simTime = 0;
-let paused = false;
+
+function startRun(newSeed: string): void {
+  currentSeed = newSeed;
+  tower = new TowerGenerator(currentSeed, 'endless');
+  wick = createWick(WORLD_WIDTH * 0.5, 0);
+  fog = createFog();
+  cameraY = INITIAL_CAMERA_Y;
+  prevCameraY = INITIAL_CAMERA_Y;
+  heightM = 0;
+  simTime = 0;
+  scene = 'playing';
+}
 
 const input = new InputManager(canvas, {
   onFirstUserGesture: () => {},
   onPauseToggle: () => {
-    paused = !paused;
+    if (scene === 'playing') scene = 'paused';
+    else if (scene === 'paused') scene = 'playing';
   },
   onMuteToggle: () => {},
-  onRetryAction: () => {},
+  onRetryAction: () => {
+    if (scene === 'results') {
+      startRun(generateRandomSeed());
+    }
+  },
   onTouchDetected: () => {},
-  canMouseJump: () => !paused,
+  canMouseJump: () => scene === 'playing',
 });
 
 window.addEventListener('blur', () => {
-  paused = true;
+  if (scene === 'playing') scene = 'paused';
 });
 
 let accumulator = 0;
@@ -112,27 +80,50 @@ function frame(now: number): void {
   const dt = Math.min(MAX_FRAME_DT, (now - lastTime) / 1000);
   lastTime = now;
 
-  if (!paused) {
+  if (scene === 'playing') {
     accumulator += dt;
     while (accumulator >= FIXED_DT) {
       prevCameraY = cameraY;
       simTime += FIXED_DT;
       const inp = input.sample();
-      updatePlatforms(platforms, FIXED_DT);
-      stepWickPhysics(wick, inp, platforms, FIXED_DT);
-      heightM = Math.max(heightM, wick.y);
-      const targetCamY = wick.y - WORLD_HEIGHT * CAMERA_PLAYER_RATIO;
-      if (targetCamY > cameraY) {
-        cameraY = targetCamY;
+      updatePlatforms(tower.platforms, FIXED_DT);
+      stepWickPhysics(wick, inp, tower.platforms, FIXED_DT);
+
+      if (wick.alive) {
+        heightM = Math.max(heightM, wick.y);
+        const targetCamY = wick.y - WORLD_HEIGHT * CAMERA_PLAYER_RATIO;
+        if (targetCamY > cameraY) {
+          cameraY = targetCamY;
+        }
+        tower.generateUpTo(cameraY + WORLD_HEIGHT + 24);
+        stepFog(fog, simTime, wick.y, FIXED_DT);
+        tower.pruneBelow(Math.min(cameraY, fog.y) - 6);
+
+        if (wick.y <= fog.y) {
+          wick.alive = false;
+          wick.deathTimer = 0;
+        }
+      } else if (wick.deathTimer >= 0.65) {
+        scene = 'results';
       }
+
       accumulator -= FIXED_DT;
     }
   }
 
-  const alpha = paused ? 1 : accumulator / FIXED_DT;
+  const alpha = scene === 'playing' ? accumulator / FIXED_DT : 1;
   renderM1Frame(
     ctx,
-    { wick, platforms, cameraY, prevCameraY, time: simTime, heightM },
+    {
+      wick,
+      platforms: tower.platforms,
+      fog,
+      cameraY,
+      prevCameraY,
+      time: simTime,
+      heightM,
+      seed: currentSeed,
+    },
     alpha
   );
 

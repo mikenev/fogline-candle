@@ -5,6 +5,7 @@ import {
   PX_PER_METER,
   WORLD_WIDTH,
 } from './constants';
+import { FogState } from './fog';
 import { lerpWrapX } from './physics';
 import { FlameOption, Platform, WickState } from './types';
 
@@ -21,10 +22,12 @@ export const DEFAULT_FLAME: FlameOption = {
 export interface RenderContextData {
   wick: WickState;
   platforms: Platform[];
+  fog: FogState;
   cameraY: number;
   prevCameraY: number;
   time: number;
   heightM: number;
+  seed: string;
   flame?: FlameOption;
 }
 
@@ -38,6 +41,7 @@ export function renderM1Frame(
   alpha: number
 ): void {
   const camY = data.prevCameraY + (data.cameraY - data.prevCameraY) * alpha;
+  const fogY = data.fog.prevY + (data.fog.y - data.fog.prevY) * alpha;
 
   // Dusk green Garden sky gradient
   const grad = ctx.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT);
@@ -84,7 +88,10 @@ export function renderM1Frame(
     drawWick(ctx, drawX * PX_PER_METER, wsy, data.wick, data.time, flame);
   });
 
-  // Minimal M1 HUD
+  // 3-layer parallax rising fog
+  drawFogLayer(ctx, fogY, camY, data.time, data.fog.nearIntensity);
+
+  // Minimal HUD
   ctx.save();
   ctx.fillStyle = 'rgba(12, 18, 26, 0.45)';
   ctx.beginPath();
@@ -95,6 +102,78 @@ export function renderM1Frame(
   ctx.textBaseline = 'middle';
   ctx.fillText(`${Math.floor(data.heightM)} m`, 24, 28);
   ctx.restore();
+}
+
+export function drawFogLayer(
+  ctx: CanvasRenderingContext2D,
+  fogY: number,
+  camY: number,
+  time: number,
+  nearIntensity: number
+): void {
+  const fogScreenY = worldToScreenY(fogY, camY);
+
+  if (fogScreenY < LOGICAL_HEIGHT + 40) {
+    const layers = [
+      { offsetY: -10, amp: 8, freq: 0.021, speed: 0.7, color: 'rgba(122, 118, 150, 0.48)' },
+      { offsetY: -2, amp: 6, freq: 0.031, speed: -1.1, color: 'rgba(154, 150, 182, 0.72)' },
+      { offsetY: 7, amp: 5, freq: 0.043, speed: 1.5, color: 'rgba(186, 182, 210, 0.92)' },
+    ];
+
+    for (const layer of layers) {
+      const topY = fogScreenY + layer.offsetY;
+      ctx.save();
+      const grad = ctx.createLinearGradient(0, topY - 14, 0, Math.max(LOGICAL_HEIGHT + 10, topY + 110));
+      grad.addColorStop(0, layer.color);
+      grad.addColorStop(0.45, 'rgba(130, 126, 158, 0.95)');
+      grad.addColorStop(1, 'rgba(78, 76, 106, 0.99)');
+      ctx.fillStyle = grad;
+
+      ctx.beginPath();
+      ctx.moveTo(0, LOGICAL_HEIGHT + 20);
+      for (let sx = 0; sx <= LOGICAL_WIDTH; sx += 12) {
+        const wave =
+          Math.sin(sx * layer.freq + time * layer.speed) * layer.amp +
+          Math.cos(sx * layer.freq * 1.7 - time * layer.speed * 0.6) * (layer.amp * 0.45);
+        ctx.lineTo(sx, topY + wave);
+      }
+      ctx.lineTo(LOGICAL_WIDTH, LOGICAL_HEIGHT + 20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Bright misty rim on top edge so fog line is unmistakably readable
+    ctx.save();
+    ctx.strokeStyle = 'rgba(235, 232, 250, 0.65)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let sx = 0; sx <= LOGICAL_WIDTH; sx += 12) {
+      const wave = Math.sin(sx * 0.031 - time * 1.1) * 5;
+      if (sx === 0) ctx.moveTo(sx, fogScreenY + wave);
+      else ctx.lineTo(sx, fogScreenY + wave);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Screen tint when fog is within 3 m of Wick
+  if (nearIntensity > 0.01) {
+    ctx.save();
+    const tint = ctx.createRadialGradient(
+      LOGICAL_WIDTH * 0.5,
+      LOGICAL_HEIGHT * 0.45,
+      80,
+      LOGICAL_WIDTH * 0.5,
+      LOGICAL_HEIGHT * 0.5,
+      400
+    );
+    tint.addColorStop(0, `rgba(142, 138, 174, ${nearIntensity * 0.1})`);
+    tint.addColorStop(1, `rgba(116, 112, 150, ${nearIntensity * 0.48})`);
+    ctx.fillStyle = tint;
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    ctx.restore();
+  }
 }
 
 export function drawWrapped(x: number, width: number, drawFn: (drawX: number) => void): void {
