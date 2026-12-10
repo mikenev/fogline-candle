@@ -39,7 +39,7 @@ var Te=Object.defineProperty;var Ie=(e,t,s)=>t in e?Te(e,t,{enumerable:!0,config
       </div>
     `}bindFlameButtons(t){t.querySelectorAll("[data-flame]").forEach(s=>{s.addEventListener("click",()=>{const i=s.dataset.flame;this.handlers.onSelectFlame(i)})})}bindCopyLinkButton(t){const s=t.querySelector("[data-copy-seed]");s&&s.addEventListener("click",async()=>{const i=this.handlers.getShareUrl();try{if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(i);else{const n=document.createElement("input");n.value=i,document.body.appendChild(n),n.select(),document.execCommand("copy"),document.body.removeChild(n)}s.textContent="Copied!"}catch{s.textContent="Link Ready"}window.setTimeout(()=>{s.isConnected&&(s.textContent="Copy Link")},1600)})}renderModal(t){if(this.overlayHost.innerHTML="",t.scene!=="playing"){if(t.scene==="title"){const s=document.createElement("div");s.className="overlay-backdrop title-bg",s.innerHTML=`
         <div class="card">
-          <h1 class="title-logo">FOGLINE</h1>
+          <h1 class="title-logo"><span class="title-logo-main">FOGLINE</span><span class="title-logo-sub">CANDLE</span></h1>
           <p class="title-tagline">Climb the crumbling tower before the rising fog snuffs Wick's flame. Grab lanterns to push the fog back.</p>
           <div class="mode-toggle">
             <button type="button" class="mode-btn ${t.mode==="endless"?"active":""}" data-mode="endless">Endless</button>
