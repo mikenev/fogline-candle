@@ -1,5 +1,7 @@
 # Fogline — Game Design Doc (Prompt Duel entry)
 
+> **Rename note (2026-12-10):** The game was renamed to **Fogline Candle** before launch. The name "Fogline" is kept below as historical.
+
 **Date:** 2026-12-10 · **Source:** Trending ideas daily digest, idea #2 (idea #1, the push-your-luck roulette game, already has a design doc: 2026-12-09-cauldron-gambit.md) · **Status:** Design only. Not approved for implementation or publishing.
 **Audience:** Lead Developer Bot + Game Dev, Art Dev, Audio Dev, or an outside coding agent (e.g., Antigravity). Written so it can be built without follow-up questions; open questions at the end all have defaults.
 

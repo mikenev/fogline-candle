@@ -229,11 +229,23 @@ body {
 
 .title-logo {
   font-size: 2.2em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
   font-weight: 900;
   letter-spacing: 0.12em;
   color: #ffe8b5;
   text-shadow: 0 3px 16px rgba(255, 162, 64, 0.45);
   margin: 0;
+}
+
+.title-logo-sub {
+  font-size: 0.5em;
+  letter-spacing: 0.55em;
+  text-indent: 0.55em;
+  margin-top: 0.25em;
+  color: #ffc98a;
 }
 
 .title-tagline {

@@ -1,4 +1,6 @@
-# Fogline
+# Fogline Candle
+
+Formerly called "Fogline"; renamed to "Fogline Candle" on 2026-12-10.
 
 A bright, vertical browser climber built with HTML5 Canvas 2D, TypeScript, Vite, and the Web Audio API. Guide **Wick**, a small candle-headed sprite, up a crumbling floating tower while rising lavender fog chases from below—grabbing lanterns to push the fog back and embers for score.
 
@@ -43,7 +45,7 @@ Touch controls appear automatically on touch devices (multi-touch supported for 
 
 ## Deploying `dist/` to GitHub Pages
 
-`vite.config.ts` sets `base: './'`, so the static output in `dist/` works from any subpath (for example, `https://<user>.github.io/fogline/`):
+`vite.config.ts` sets `base: './'`, so the static output in `dist/` works from any subpath (for example, `https://mikenev.github.io/fogline-candle/`):
 
 1. Run `npm run build` to produce `dist/`.
 2. Publish the contents of `dist/` to your `gh-pages` branch (or configure GitHub Pages to serve the `dist/` directory).

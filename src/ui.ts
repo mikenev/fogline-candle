@@ -393,7 +393,7 @@ export class UiManager {
       backdrop.className = 'overlay-backdrop title-bg';
       backdrop.innerHTML = `
         <div class="card">
-          <h1 class="title-logo">FOGLINE</h1>
+          <h1 class="title-logo"><span class="title-logo-main">FOGLINE</span><span class="title-logo-sub">CANDLE</span></h1>
           <p class="title-tagline">Climb the crumbling tower before the rising fog snuffs Wick's flame. Grab lanterns to push the fog back.</p>
           <div class="mode-toggle">
             <button type="button" class="mode-btn ${state.mode === 'endless' ? 'active' : ''}" data-mode="endless">Endless</button>
