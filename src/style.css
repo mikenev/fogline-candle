@@ -1,0 +1,67 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0d111a;
+  color: #f6f2e9;
+  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 35%, #192133 0%, #0b0e17 100%);
+  touch-action: none;
+}
+
+#stage-wrap {
+  position: relative;
+  width: min(100vw, calc(100vh * 360 / 640));
+  height: min(100vh, calc(100vw * 640 / 360));
+  max-width: 100vw;
+  max-height: 100vh;
+  overflow: hidden;
+  border-radius: 0;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+  background: #141b24;
+  touch-action: none;
+}
+
+@media (min-width: 560px) and (min-height: 500px) {
+  #stage-wrap {
+    border-radius: 14px;
+    border: 1px solid rgba(255, 245, 225, 0.1);
+  }
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+#ui-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+}
