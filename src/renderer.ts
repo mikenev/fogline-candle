@@ -218,6 +218,7 @@ export function renderFrame(
   // 8. Floating score/effect popups
   for (const ft of data.floatingTexts) {
     const sy = worldToScreenY(ft.y, camY);
+    const sx = Math.max(38, Math.min(LOGICAL_WIDTH - 38, ft.x * PX_PER_METER));
     const ratio = Math.max(0, ft.life / ft.maxLife);
     ctx.save();
     ctx.globalAlpha = Math.min(1, ratio * 1.4);
@@ -225,9 +226,9 @@ export function renderFrame(
     ctx.textAlign = 'center';
     ctx.strokeStyle = 'rgba(12, 16, 26, 0.85)';
     ctx.lineWidth = 3;
-    ctx.strokeText(ft.text, ft.x * PX_PER_METER, sy);
+    ctx.strokeText(ft.text, sx, sy);
     ctx.fillStyle = ft.color;
-    ctx.fillText(ft.text, ft.x * PX_PER_METER, sy);
+    ctx.fillText(ft.text, sx, sy);
     ctx.restore();
   }
 

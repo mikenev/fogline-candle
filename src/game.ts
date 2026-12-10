@@ -632,7 +632,7 @@ export class FoglineGame {
           id: this.nextCustomPickupId++,
           type,
           x: this.wick.x,
-          y: this.wick.y + 1.2,
+          y: this.wick.y + 1.65,
           collected: false,
           bobPhase: 0,
         });
